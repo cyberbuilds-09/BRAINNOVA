@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BrainNova — Expressive Math & Logic Arcade</title>
+  <style>
+    :root {
+      --bg-top: #070b1a;
+      --bg-bottom: #121a3a;
+      --surface: rgba(18, 26, 54, 0.88);
+      --surface-soft: rgba(255, 255, 255, 0.055);
+      --border: rgba(125, 211, 252, 0.28);
+      --cyan: #38bdf8;
+      --mint: #34d399;
+      --violet: #a78bfa;
+      --coral: #fb7185;
+      --gold: #fbbf24;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(167, 139, 250, 0.22), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.2), transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(52, 211, 153, 0.16), transparent 45%),
+        linear-gradient(160deg, var(--bg-top), var(--bg-bottom));
+      background-size: 130% 130%;
+      animation: auroraShift 12s ease-in-out infinite alternate;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    @keyframes auroraShift {
+      0% { background-position: 0% 0%; }
+      100% { background-position: 100% 100%; }
+    }
+
+    .app {
+      width: 100%;
+      max-width: 448px;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1.5px solid var(--border);
+      border-radius: 28px;
+      padding: 20px;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.5), 0 0 38px rgba(56, 189, 248, 0.14);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Full-card Run & Jump Mascot Pop-up (Correct Answers Only) */
+    .run-jump-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 11, 26, 0.42);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 120;
+      pointer-events: none;
+    }
+
+    .run-jump-overlay.show {
+      display: flex;
+    }
+
+    .runner-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 18px 24px;
+      border-radius: 28px;
+      background: linear-gradient(145deg, rgba(16, 25, 54, 0.96), rgba(11, 34, 48, 0.96));
+      border: 2px solid rgba(52, 211, 153, 0.75);
+      box-shadow: 0 0 40px rgba(52, 211, 153, 0.4), 0 18px 40px rgba(0, 0, 0, 0.5);
+      animation: runInAndJump 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes runInAndJump {
+      0% {
+        opacity: 0;
+        transform: translateX(-110vw) translateY(20px) scale(0.75) rotate(-8deg);
+      }
+      38% {
+        opacity: 1;
+        transform: translateX(0) translateY(-28px) scale(1.08) rotate(3deg);
+      }
+      56% {
+        opacity: 1;
+        transform: translateX(0) translateY(0) scale(0.96) rotate(-2deg);
+      }
+      74% {
+        opacity: 1;
+        transform: translateX(0) translateY(-16px) scale(1.04) rotate(1deg);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0) translateY(0) scale(1) rotate(0deg);
+      }
+    }
+
+    .runner-svg {
+      width: 96px;
+      height: 96px;
+      margin-bottom: 6px;
+      filter: drop-shadow(0 6px 14px rgba(52, 211, 153, 0.45));
+    }
+
+    .runner-title {
+      font-size: 1.5rem;
+      font-weight: 900;
+      background: linear-gradient(90deg, var(--mint), var(--cyan), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+    }
+
+    .runner-sub {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .top-left, .top-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface-soft);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .pill.coin { color: var(--gold); border-color: rgba(251, 191, 36, 0.4); }
+    .pill.score { color: var(--cyan); border-color: rgba(56, 189, 248, 0.4); }
+
+    .menu-nav-btn {
+      background: rgba(167, 139, 250, 0.18);
+      border: 1px solid rgba(167, 139, 250, 0.5);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.2s ease;
+    }
+    .menu-nav-btn:hover { background: rgba(167, 139, 250, 0.3); }
+    .menu-nav-btn:active { transform: scale(0.95); }
+
+    .icon-btn {
+      background: var(--surface-soft);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      border-radius: 50%;
+      width: 34px;
+      height: 34px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .icon-btn:active { transform: scale(0.92); }
+
+    /* Mascot Stage */
+    .mascot-stage {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(167, 139, 250, 0.14));
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 20px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .mascot-stage.celebrate {
+      border-color: rgba(52, 211, 153, 0.65);
+      transform: scale(1.015);
+    }
+
+    .mascot-stage.encourage {
+      border-color: rgba(251, 191, 36, 0.6);
+    }
+
+    .mascot-svg {
+      width: 64px;
+      height: 64px;
+      flex-shrink: 0;
+      animation: floatBot 2.8s ease-in-out infinite;
+    }
+
+    .mascot-svg.jump {
+      animation: hopBot 0.55s ease;
+    }
+
+    @keyframes floatBot {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    @keyframes hopBot {
+      0% { transform: translateY(0) scale(1); }
+      35% { transform: translateY(-10px) scale(1.08); }
+      70% { transform: translateY(2px) scale(0.96); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    .speech-bubble {
+      flex: 1;
+      background: rgba(7, 11, 26, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 9px 12px;
+    }
+
+    .mascot-name {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--violet);
+      margin-bottom: 2px;
+    }
+
+    .mascot-text {
+      font-size: 0.88rem;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--text);
+    }
+
+    .screen { display: none; }
+    .screen.active {
+      display: block;
+      animation: screenIn 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .logo {
+      text-align: center;
+      font-size: 2.85rem;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      margin: 2px 0 4px;
+      background: linear-gradient(90deg, var(--cyan), var(--violet), var(--mint));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .big-section-banner {
+      text-align: center;
+      font-size: 1.35rem;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      color: var(--text);
+      margin: 4px 0 12px;
+      text-shadow: 0 2px 14px rgba(56, 189, 248, 0.25);
+    }
+
+    .tagline {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 0 0 16px;
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .level-card {
+      background: var(--surface-soft);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 12px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .level-card:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .level-card.selected {
+      border-color: var(--mint);
+      background: rgba(52, 211, 153, 0.14);
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.22);
+    }
+
+    .level-card:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .level-title { font-weight: 800; font-size: 0.95rem; margin-bottom: 3px; }
+    .level-sub { font-size: 0.74rem; color: var(--muted); }
+
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 15px;
+      font-size: 1.12rem;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      color: #06101d;
+      background: linear-gradient(90deg, var(--cyan), var(--mint));
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.28);
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.2s ease;
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-primary:active { transform: scale(0.97); }
+
+    .btn-secondary {
+      width: 100%;
+      margin-top: 10px;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--surface-soft);
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.12s ease;
+    }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.1); }
+    .btn-secondary:active { transform: scale(0.98); }
+
+    .footer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .link-reset {
+      background: none;
+      border: none;
+      color: var(--muted);
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 0.78rem;
+    }
+    .link-reset:hover { color: var(--coral); }
+
+    .timer-wrap {
+      width: 100%;
+      height: 9px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .timer-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--mint), var(--cyan));
+      transition: width 0.25s linear, background 0.3s ease;
+    }
+
+    .timer-bar.danger {
+      background: linear-gradient(90deg, var(--coral), var(--gold));
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      gap: 6px;
+    }
+
+    .topic-tag {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 999px;
+      padding: 3px 10px;
+      margin-bottom: 8px;
+    }
+
+    .streak-badge {
+      color: var(--gold);
+      font-weight: 800;
+    }
+
+    .question-box {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(167, 139, 250, 0.38);
+      border-radius: 18px;
+      padding: 18px 16px;
+      min-height: 104px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 1.26rem;
+      font-weight: 800;
+      line-height: 1.4;
+      margin-bottom: 14px;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .opt-btn {
+      background: var(--surface-soft);
+      border: 1.5px solid rgba(56, 189, 248, 0.3);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 14px 10px;
+      font-size: 1.04rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .opt-btn:active:not(:disabled) { transform: scale(0.96); }
+
+    .opt-btn.correct {
+      background: rgba(52, 211, 153, 0.24);
+      border-color: var(--mint);
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.4);
+      animation: popRight 0.32s ease;
+    }
+
+    .opt-btn.wrong {
+      background: rgba(251, 113, 133, 0.24);
+      border-color: var(--coral);
+      animation: gentleShake 0.32s ease;
+    }
+
+    .opt-btn.hidden-opt { opacity: 0.18; pointer-events: none; }
+
+    @keyframes popRight {
+      0% { transform: scale(0.97); }
+      60% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .powerups {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .pw-btn {
+      background: rgba(167, 139, 250, 0.15);
+      border: 1px solid rgba(167, 139, 250, 0.44);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.12s ease;
+    }
+    .pw-btn:hover:not(:disabled) { background: rgba(167, 139, 250, 0.26); }
+    .pw-btn:active:not(:disabled) { transform: scale(0.97); }
+    .pw-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+    .explain-card {
+      display: none;
+      background: rgba(7, 11, 26, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 14px;
+      margin-top: 8px;
+    }
+
+    .explain-card.show {
+      display: block;
+      animation: screenIn 0.28s ease;
+    }
+    .explain-card.good { border-color: rgba(52, 211, 153, 0.48); }
+    .explain-card.bad { border-color: rgba(251, 113, 133, 0.48); }
+
+    .vibe-line {
+      font-size: 1.12rem;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+    .explain-card.good .vibe-line { color: var(--mint); }
+    .explain-card.bad .vibe-line { color: var(--gold); }
+
+    .reason-line {
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .tip-line {
+      font-size: 0.82rem;
+      line-height: 1.4;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.1);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+    }
+
+    .result-box {
+      text-align: center;
+      padding: 6px 0;
+    }
+    .result-title {
+      font-size: 2.05rem;
+      font-weight: 900;
+      color: var(--mint);
+      margin-bottom: 6px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .stat {
+      background: var(--surface-soft);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .stat-num { font-size: 1.45rem; font-weight: 900; color: var(--cyan); }
+    .stat-lbl { font-size: 0.76rem; color: var(--muted); }
+
+    .toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px) scale(0.92);
+      background: linear-gradient(90deg, var(--mint), var(--cyan));
+      color: #06101d;
+      font-weight: 900;
+      padding: 8px 18px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      box-shadow: 0 8px 24px rgba(52, 211, 153, 0.35);
+      z-index: 99;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .app-credit {
+      margin-top: 16px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: center;
+      font-size: 0.7rem;
+      letter-spacing: 0.3px;
+      color: var(--muted);
+      opacity: 0.85;
+    }
+    .app-credit strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast">Wow, amazing!</div>
+
+  <!-- RUN & JUMP MASCOT POP-UP (CORRECT ANSWERS ONLY) -->
+  <div id="runJumpOverlay" class="run-jump-overlay" aria-hidden="true">
+    <div id="runnerWrap" class="runner-wrap">
+      <svg class="runner-svg" viewBox="0 0 100 100">
+        <line x1="50" y1="7" x2="50" y2="21" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" />
+        <circle cx="50" cy="7" r="6" fill="#fbbf24" />
+        <rect x="20" y="21" width="60" height="52" rx="22" fill="#1e293b" stroke="#34d399" stroke-width="3.5" />
+        <rect x="27" y="30" width="46" height="32" rx="14" fill="#0b1224" />
+        <circle cx="33" cy="53" r="4.5" fill="#fb7185" opacity="0.65" />
+        <circle cx="67" cy="53" r="4.5" fill="#fb7185" opacity="0.65" />
+        <path d="M 35 44 Q 40 37 45 44" fill="none" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" />
+        <path d="M 55 44 Q 60 37 65 44" fill="none" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" />
+        <path d="M 40 52 Q 50 63 60 52 Z" fill="#34d399" />
+        <rect x="36" y="74" width="28" height="8" rx="4" fill="#a78bfa" />
+      </svg>
+      <div id="runnerTitle" class="runner-title">Wow, amazing!</div>
+      <div id="runnerSub" class="runner-sub">Just continue—come on, come on!</div>
+    </div>
+  </div>
+
+  <div class="app">
+    <div class="top-bar">
+      <div class="top-left">
+        <button id="menuNavBtn" class="menu-nav-btn" title="Back to Main Menu">☰ Menu</button>
+        <div class="pill coin">🪙 <span id="coinsText">0</span></div>
+        <div class="pill score">⚡ <span id="scoreText">0</span></div>
+      </div>
+      <div class="top-right">
+        <button id="homeMiniBtn" class="icon-btn" title="Back to Menu">🏠</button>
+        <button id="muteBtn" class="icon-btn" title="Sound On/Off">🔊</button>
+      </div>
+    </div>
+
+    <!-- EXPRESSIVE MASCOT -->
+    <div id="mascotStage" class="mascot-stage">
+      <svg id="mascotSvg" class="mascot-svg" viewBox="0 0 100 100" aria-label="Nova mascot">
+        <line x1="50" y1="8" x2="50" y2="22" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" />
+        <circle id="antennaTip" cx="50" cy="8" r="6" fill="#34d399" />
+        <rect x="20" y="22" width="60" height="52" rx="22" fill="#1e293b" stroke="#38bdf8" stroke-width="3.5" />
+        <rect x="27" y="31" width="46" height="32" rx="14" fill="#0b1224" />
+        <circle cx="33" cy="54" r="4.5" fill="#fb7185" opacity="0.55" />
+        <circle cx="67" cy="54" r="4.5" fill="#fb7185" opacity="0.55" />
+        <g id="eyesGroup">
+          <circle cx="40" cy="45" r="5" fill="#f8fafc" />
+          <circle cx="60" cy="45" r="5" fill="#f8fafc" />
+          <circle cx="41.5" cy="44" r="2" fill="#0b1224" />
+          <circle cx="61.5" cy="44" r="2" fill="#0b1224" />
+        </g>
+        <g id="mouthGroup">
+          <path d="M 42 54 Q 50 60 58 54" fill="none" stroke="#34d399" stroke-width="3" stroke-linecap="round" />
+        </g>
+        <rect x="36" y="75" width="28" height="8" rx="4" fill="#a78bfa" />
+      </svg>
+
+      <div class="speech-bubble">
+        <div class="mascot-name">Nova • Math Buddy</div>
+        <div id="mascotText" class="mascot-text">Welcome to BrainNova! Every round picks 6 random questions from 12.</div>
+      </div>
+    </div>
+
+    <!-- HOME SCREEN -->
+    <div id="homeScreen" class="screen active">
+      <h1 class="logo">BrainNova</h1>
+      <div class="big-section-banner">Choose Your Challenge Level</div>
+      <p class="tagline">Fresh random math & logic puzzles every round (Grades 6–12)</p>
+
+      <div class="level-grid" id="levelGrid">
+        <button class="level-card selected" data-level="0">
+          <div class="level-title">🌱 Level 1: Rookie</div>
+          <div class="level-sub">Grades 6–7 • 12-Q Pool</div>
+        </button>
+        <button class="level-card" data-level="1">
+          <div class="level-title">✨ Level 2: Explorer</div>
+          <div class="level-sub">Grades 8–9 • 12-Q Pool</div>
+        </button>
+        <button class="level-card" data-level="2">
+          <div class="level-title">🔮 Level 3: Thinker</div>
+          <div class="level-sub">Grade 10 • 12-Q Pool</div>
+        </button>
+        <button class="level-card" data-level="3">
+          <div class="level-title">🌟 Level 4: Nova Master</div>
+          <div class="level-sub">Grades 11–12 • 12-Q Pool</div>
+        </button>
+      </div>
+
+      <button id="playBtn" class="btn-primary">START RANDOM ROUND</button>
+
+      <div class="footer-row">
+        <span>🏆 Best Score: <strong id="bestScoreText">0</strong></span>
+        <button id="resetBtn" class="link-reset" title="Reset progress for next player">Reset Progress</button>
+      </div>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="gameScreen" class="screen">
+      <div class="timer-wrap">
+        <div id="timerBar" class="timer-bar"></div>
+      </div>
+
+      <div class="meta-row">
+        <span id="qProgress">Q 1/6</span>
+        <span id="streakLabel" class="streak-badge"></span>
+        <span>⏱ <strong id="timeText">30</strong>s</span>
+      </div>
+
+      <span id="topicTag" class="topic-tag">Mental Math</span>
+      <div id="questionBox" class="question-box">Loading question...</div>
+
+      <div id="optionsBox" class="options"></div>
+
+      <div class="powerups">
+        <button id="hintBtn" class="pw-btn">💡 50/50 (15🪙)</button>
+        <button id="freezeBtn" class="pw-btn">❄️ +15s (20🪙)</button>
+        <button id="skipBtn" class="pw-btn">⏭️ Skip (10🪙)</button>
+      </div>
+
+      <div id="explainCard" class="explain-card">
+        <div id="vibeLine" class="vibe-line"></div>
+        <div id="reasonLine" class="reason-line"></div>
+        <div id="tipLine" class="tip-line"></div>
+        <button id="nextQBtn" class="btn-primary">NEXT QUESTION →</button>
+      </div>
+    </div>
+
+    <!-- RESULT SCREEN -->
+    <div id="resultScreen" class="screen">
+      <div class="result-box">
+        <div id="resultTitle" class="result-title">Level Complete!</div>
+        <div id="resultSub" style="color: var(--muted); font-size: 0.92rem;"></div>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <div id="resScore" class="stat-num">0</div>
+            <div class="stat-lbl">Score</div>
+          </div>
+          <div class="stat">
+            <div id="resCorrect" class="stat-num">0</div>
+            <div class="stat-lbl">Correct Answers</div>
+          </div>
+          <div class="stat">
+            <div id="resCoins" class="stat-num" style="color: var(--gold);">+0</div>
+            <div class="stat-lbl">Coins Earned</div>
+          </div>
+          <div class="stat">
+            <div id="resStreak" class="stat-num" style="color: var(--mint);">0</div>
+            <div class="stat-lbl">Best Streak</div>
+          </div>
+        </div>
+
+        <button id="nextLevelBtn" class="btn-primary">NEXT LEVEL →</button>
+        <button id="replayBtn" class="btn-secondary">Back to Menu</button>
+      </div>
+    </div>
+
+    <!-- PERSISTENT SMALL BOTTOM CREDIT ACROSS ALL SCREENS -->
+    <footer class="app-credit">
+      Builder: <strong>Agilesh</strong> • Team: <strong>CyberX</strong>
+    </footer>
+  </div>
+
+  <script>
+    const QUESTIONS_PER_ROUND = 6;
+
+    // ---------- 12 QUESTIONS PER LEVEL (48 TOTAL) ----------
+    const LEVELS = [
+      {
+        name: "Level 1: Rookie",
+        questions: [
+          { t: 25, topic: "Mental Math", q: "What is 15 × 6?", opts: ["80", "90", "85", "96"], a: 1, exp: "10 × 6 = 60 and 5 × 6 = 30, so adding them gives 90.", tip: "Fast tip: Split big multipliers into tens and ones (15 = 10 + 5)." },
+          { t: 25, topic: "Number Pattern", q: "Next number: 3, 6, 12, 24, ?", opts: ["36", "42", "48", "50"], a: 2, exp: "Each term doubles (×2): 3 → 6 → 12 → 24 → 48.", tip: "Fast tip: When numbers grow fast, check multiplication before addition." },
+          { t: 30, topic: "Everyday Math", q: "If a notebook costs ₹12, how much for 7 notebooks?", opts: ["₹74", "₹84", "₹94", "₹72"], a: 1, exp: "12 × 7 = 84 (10 × 7 + 2 × 7 = 70 + 14 = 84).", tip: "Fast tip: Multiply the tens digit first, then the ones digit." },
+          { t: 30, topic: "Percentages", q: "What is 25% of 80?", opts: ["15", "20", "25", "40"], a: 1, exp: "25% equals 1/4, and 80 ÷ 4 = 20.", tip: "Fast tip: 25% means take half twice (80 → 40 → 20)." },
+          { t: 45, topic: "Geometry", q: "A triangle has angles 60° and 70°. What is the 3rd angle?", opts: ["40°", "50°", "60°", "55°"], a: 1, exp: "Angles in a triangle add to 180°. 180° − (60° + 70°) = 50°.", tip: "Fast tip: Add the two known angles first, then subtract from 180°." },
+          { t: 45, topic: "Number Sense", q: "Which number is prime?", opts: ["21", "27", "29", "33"], a: 2, exp: "29 has only two factors (1 and 29). 21 = 3×7, 27 = 3×9, and 33 = 3×11.", tip: "Fast tip: Check if the sum of digits is divisible by 3." },
+          { t: 25, topic: "Mental Math", q: "What is 144 ÷ 12?", opts: ["11", "12", "13", "14"], a: 1, exp: "12 × 12 = 144, so 144 ÷ 12 = 12.", tip: "Fast tip: Memorize multiplication squares up to 12 × 12." },
+          { t: 30, topic: "Fractions", q: "What is 1/2 + 1/4?", opts: ["2/6", "3/4", "1/3", "2/4"], a: 1, exp: "1/2 equals 2/4, and 2/4 + 1/4 = 3/4.", tip: "Fast tip: Convert both fractions to the same bottom number first." },
+          { t: 35, topic: "Perimeter", q: "A rectangle is 8 cm long and 5 cm wide. What is its perimeter?", opts: ["13 cm", "26 cm", "40 cm", "20 cm"], a: 1, exp: "Perimeter = 2 × (length + width) = 2 × (8 + 5) = 26 cm.", tip: "Fast tip: Add length + width, then double it." },
+          { t: 30, topic: "Number Pattern", q: "Next number: 10, 17, 24, 31, ?", opts: ["36", "37", "38", "39"], a: 2, exp: "Each step adds 7: 31 + 7 = 38.", tip: "Fast tip: Check the gap between the first two numbers right away." },
+          { t: 30, topic: "Averages", q: "What is the average of 4, 8, and 12?", opts: ["6", "8", "9", "10"], a: 1, exp: "(4 + 8 + 12) ÷ 3 = 24 ÷ 3 = 8.", tip: "Fast tip: When numbers are evenly spaced, the middle number is the average." },
+          { t: 25, topic: "Estimation", q: "What is 99 + 47?", opts: ["136", "146", "145", "156"], a: 1, exp: "100 + 47 = 147, then subtract 1 to get 146.", tip: "Fast tip: Round 99 up to 100, add, then subtract 1." }
+        ]
+      },
+      {
+        name: "Level 2: Explorer",
+        questions: [
+          { t: 45, topic: "Algebra", q: "Solve: 3x + 5 = 20. What is x?", opts: ["3", "4", "5", "6"], a: 2, exp: "Subtract 5 to get 3x = 15, then divide by 3 to get x = 5.", tip: "Fast tip: Undo + or − first, then divide out the coefficient." },
+          { t: 60, topic: "Percentages", q: "A bag is ₹400 with 10% off. What is the sale price?", opts: ["₹350", "₹360", "₹380", "₹390"], a: 1, exp: "10% of ₹400 is ₹40. Subtracting ₹40 gives ₹360.", tip: "Fast tip: Shift the decimal left once to find 10%." },
+          { t: 45, topic: "Number Pattern", q: "Next number: 1, 4, 9, 16, 25, ?", opts: ["30", "32", "36", "49"], a: 2, exp: "These are square numbers: 1², 2², 3², 4², 5², next is 6² = 36.", tip: "Fast tip: Knowing squares up to 15² speeds up pattern spotting." },
+          { t: 75, topic: "Logic Riddle", q: "If 3 cats catch 3 mice in 3 min, how long for 100 cats to catch 100 mice?", opts: ["100 min", "30 min", "3 min", "1 min"], a: 2, exp: "Each cat takes 3 minutes for 1 mouse, so 100 cats working together still take 3 minutes.", tip: "Fast tip: Find the rate for 1 unit before scaling up." },
+          { t: 60, topic: "Ratios", q: "Ratio of boys to girls is 2:3. With 20 students total, how many girls?", opts: ["8", "10", "12", "15"], a: 2, exp: "Total parts = 5. One part = 20 ÷ 5 = 4. Girls = 3 × 4 = 12.", tip: "Fast tip: Add ratio parts, divide the total, then multiply." },
+          { t: 30, topic: "Integers", q: "What is (−8) × (−5)?", opts: ["−40", "40", "−13", "13"], a: 1, exp: "Multiplying two negative numbers gives a positive: 8 × 5 = 40.", tip: "Fast tip: Same signs = positive (+); opposite signs = negative (−)." },
+          { t: 45, topic: "Speed & Time", q: "A bike travels 90 km in 2 hours. What is its average speed?", opts: ["40 km/h", "45 km/h", "50 km/h", "60 km/h"], a: 1, exp: "Speed = Distance ÷ Time = 90 ÷ 2 = 45 km/h.", tip: "Fast tip: Remember DST: Distance on top, Speed & Time below." },
+          { t: 45, topic: "Algebra", q: "If x = 4, what is 2x² − 3?", opts: ["29", "13", "61", "26"], a: 0, exp: "x² = 16, 2 × 16 = 32, and 32 − 3 = 29.", tip: "Fast tip: Square x first (BODMAS/PEMDAS) before multiplying by 2." },
+          { t: 50, topic: "Geometry", q: "Sum of interior angles of a quadrilateral (4-sided shape)?", opts: ["180°", "270°", "360°", "540°"], a: 2, exp: "Formula (n − 2) × 180° gives (4 − 2) × 180° = 360°.", tip: "Fast tip: A square has four 90° corners, and 4 × 90° = 360°." },
+          { t: 40, topic: "LCM", q: "What is the LCM (least common multiple) of 6 and 8?", opts: ["16", "24", "32", "48"], a: 1, exp: "Multiples of 8 are 8, 16, 24... and 24 is the first divisible by 6.", tip: "Fast tip: List multiples of the bigger number until the smaller divides it." },
+          { t: 50, topic: "Probability", q: "A standard die is rolled. Probability of rolling an even number?", opts: ["1/6", "1/3", "1/2", "2/3"], a: 2, exp: "Even faces are 2, 4, 6 (3 out of 6 = 1/2).", tip: "Fast tip: Always simplify fractions (3/6 → 1/2)." },
+          { t: 35, topic: "Mental Math", q: "What is 15% of 200?", opts: ["20", "25", "30", "35"], a: 2, exp: "10% of 200 is 20 and 5% is 10; 20 + 10 = 30.", tip: "Fast tip: Split 15% into 10% + half of 10%." }
+        ]
+      },
+      {
+        name: "Level 3: Thinker",
+        questions: [
+          { t: 45, topic: "Exponents", q: "If 2ⁿ = 64, what is n?", opts: ["5", "6", "7", "8"], a: 1, exp: "Doubling six times gives 64 (2→4→8→16→32→64), so n = 6.", tip: "Fast tip: Count how many times you double starting from 2." },
+          { t: 60, topic: "Geometry", q: "A square has area 81 cm². What is its perimeter?", opts: ["27 cm", "36 cm", "18 cm", "45 cm"], a: 1, exp: "Side = √81 = 9 cm. Perimeter = 4 × 9 = 36 cm.", tip: "Fast tip: Always check whether the question asks for side, area, or perimeter." },
+          { t: 60, topic: "Spatial Logic", q: "On a standard die, what is the sum of two opposite faces?", opts: ["6", "7", "8", "9"], a: 1, exp: "Opposite pairs on a standard die are 1&6, 2&5, 3&4—each sums to 7.", tip: "Fast tip: Remember 'Opposite faces = 7' for standard dice." },
+          { t: 60, topic: "Sequences", q: "Next in sequence: 2, 3, 5, 8, 13, ?", opts: ["18", "20", "21", "23"], a: 2, exp: "Each term adds the previous two: 5 + 8 = 13, next is 8 + 13 = 21.", tip: "Fast tip: Check Fibonacci-style sums when gaps grow like 1, 2, 3, 5, 8." },
+          { t: 45, topic: "Algebraic Identity", q: "What is the value of 5² − 3²?", opts: ["4", "16", "12", "20"], a: 1, exp: "25 − 9 = 16 (or (5 − 3)(5 + 3) = 2 × 8 = 16).", tip: "Fast tip: Use a² − b² = (a − b)(a + b) for bigger numbers." },
+          { t: 75, topic: "Clock Angles", q: "At 3:00, what is the angle between the hour and minute hands?", opts: ["60°", "75°", "90°", "120°"], a: 2, exp: "360° ÷ 12 = 30° per hour mark. From 12 to 3 is 3 × 30° = 90°.", tip: "Fast tip: Every hour step on a clock equals 30°." },
+          { t: 60, topic: "Quadratics", q: "If x² − 9 = 0, what are the values of x?", opts: ["3 only", "−3 only", "3 and −3", "9 and −9"], a: 2, exp: "x² = 9 means both +3 and −3 work since (−3)² = 9.", tip: "Fast tip: Don't forget the negative root when taking a square root in equations." },
+          { t: 55, topic: "Pythagoras", q: "A right triangle has legs 3 cm and 4 cm. What is the hypotenuse?", opts: ["5 cm", "6 cm", "7 cm", "12 cm"], a: 0, exp: "3² + 4² = 9 + 16 = 25, and √25 = 5 cm.", tip: "Fast tip: Remember the 3–4–5 right triangle triple!" },
+          { t: 50, topic: "Coordinate Math", q: "Midpoint between (2, 4) and (6, 8) is:", opts: ["(4, 6)", "(3, 5)", "(4, 4)", "(8, 12)"], a: 0, exp: "Average x: (2+6)/2 = 4. Average y: (4+8)/2 = 6.", tip: "Fast tip: Midpoint just means the average of x's and average of y's." },
+          { t: 60, topic: "Trigonometry", q: "What is the value of sin(30°)?", opts: ["0", "1/2", "√3/2", "1"], a: 1, exp: "In standard trigonometry values, sin(30°) = 1/2 (0.5).", tip: "Fast tip: sin(0°, 30°, 45°, 60°, 90°) is √0/2, √1/2, √2/2, √3/2, √4/2." },
+          { t: 45, topic: "Powers", q: "What is 3⁴?", opts: ["27", "64", "81", "12"], a: 2, exp: "3 × 3 = 9, 9 × 3 = 27, 27 × 3 = 81.", tip: "Fast tip: Group as (3 × 3) × (3 × 3) = 9 × 9 = 81." },
+          { t: 60, topic: "Percentage Change", q: "A number goes from 50 to 60. What is the % increase?", opts: ["10%", "15%", "20%", "25%"], a: 2, exp: "Increase is 10. (10 ÷ 50) × 100% = 20%.", tip: "Fast tip: Always divide the change by the ORIGINAL number (50), not the new one." }
+        ]
+      },
+      {
+        name: "Level 4: Nova Master",
+        questions: [
+          { t: 60, topic: "Probability", q: "Probability of flipping 2 heads in a row on a fair coin?", opts: ["1/2", "1/3", "1/4", "3/4"], a: 2, exp: "Independent flips multiply: (1/2) × (1/2) = 1/4.", tip: "Fast tip: List outcomes (HH, HT, TH, TT) to verify quickly." },
+          { t: 75, topic: "Combinatorics", q: "How many ways can 4 students sit in a row?", opts: ["12", "16", "24", "32"], a: 2, exp: "4! = 4 × 3 × 2 × 1 = 24 ways.", tip: "Fast tip: Draw 4 blanks and multiply down from 4." },
+          { t: 60, topic: "Logarithms", q: "If log₁₀(x) = 3, what is x?", opts: ["30", "100", "300", "1000"], a: 3, exp: "log₁₀(x) = 3 means 10³ = 1000.", tip: "Fast tip: Rewrite log₁₀(x) = k as 10^k = x." },
+          { t: 75, topic: "Series", q: "What is the sum of whole numbers from 1 to 10?", opts: ["45", "50", "55", "60"], a: 2, exp: "n(n + 1)/2 = 10 × 11 / 2 = 55.", tip: "Fast tip: Pair ends (1+10=11, 2+9=11... five pairs = 55)." },
+          { t: 120, topic: "Word Logic", q: "A bat & ball cost ₹110. The bat costs ₹100 more than the ball. Ball cost?", opts: ["₹10", "₹5", "₹15", "₹20"], a: 1, exp: "If ball = ₹5, bat = ₹105 (₹100 more). Together: ₹110.", tip: "Fast tip: Always plug your answer back into the word problem!" },
+          { t: 90, topic: "Calculus", q: "What is the derivative of f(x) = x² at x = 4?", opts: ["4", "8", "12", "16"], a: 1, exp: "d/dx(x²) = 2x. At x = 4, 2 × 4 = 8.", tip: "Fast tip: Power rule: bring exponent down, subtract 1 from exponent." },
+          { t: 70, topic: "Combinatorics", q: "How many handshakes happen among 5 people if each shakes once?", opts: ["8", "10", "12", "20"], a: 1, exp: "n(n − 1)/2 = 5 × 4 / 2 = 10 handshakes.", tip: "Fast tip: Divide by 2 because A shaking B is the same as B shaking A." },
+          { t: 60, topic: "Exponents", q: "What is 8^(2/3)?", opts: ["2", "4", "6", "16"], a: 1, exp: "Cube root of 8 is 2, then 2² = 4.", tip: "Fast tip: Take the root (bottom number) first to keep numbers small." },
+          { t: 60, topic: "Calculus", q: "What is the derivative of a constant, like f(x) = 7?", opts: ["7", "1", "0", "x"], a: 2, exp: "A constant doesn't change, so its rate of change (slope) is 0.", tip: "Fast tip: Derivative means slope; a flat horizontal line has slope 0." },
+          { t: 60, topic: "Number Theory", q: "What is the units (last) digit of 5^99?", opts: ["1", "3", "5", "9"], a: 2, exp: "Any positive integer power of 5 always ends in 5.", tip: "Fast tip: Check the first few powers (5, 25, 125) to spot repeating digits." },
+          { t: 75, topic: "Probability", q: "A card is drawn from a 52-card deck. Probability it is an Ace?", opts: ["1/13", "1/26", "4/13", "1/4"], a: 0, exp: "There are 4 Aces in 52 cards, and 4/52 simplifies to 1/13.", tip: "Fast tip: Each rank appears once per suit (4 suits → 1/13)." },
+          { t: 65, topic: "Sequences", q: "Sum of the first 5 odd numbers (1 + 3 + 5 + 7 + 9)?", opts: ["20", "24", "25", "30"], a: 2, exp: "The sum of the first n odd numbers is always n². Here 5² = 25.", tip: "Fast tip: First n odd numbers always sum neatly to n²!" }
+        ]
+      }
+    ];
+
+    const PRAISES = [
+      { title: "Wow, amazing! 🌟", sub: "Just continue—come on, come on!" },
+      { title: "Brilliant move! 🚀", sub: "You're crushing it—keep going!" },
+      { title: "So sharp! ✨", sub: "Awesome job—onto the next!" },
+      { title: "Super clean! ⚡", sub: "Keep that momentum rolling!" }
+    ];
+
+    const ENCOURAGEMENTS = [
+      "Oh, don't worry! Next time you can win! 💪",
+      "Good luck on the next one—you've got this! 🌱",
+      "No stress at all! Learn the trick and bounce back! ✨",
+      "Every miss helps you level up. Keep going! 🎯"
+    ];
+
+    // ---------- STATE ----------
+    let coins = parseInt(localStorage.getItem("bn_coins") || "30", 10);
+    let bestScore = parseInt(localStorage.getItem("bn_best") || "0", 10);
+    let unlockedLevel = parseInt(localStorage.getItem("bn_unlocked") || "0", 10);
+    let selectedLevel = 0;
+    let score = 0;
+    let sessionCoins = 0;
+    let streak = 0;
+    let bestStreak = 0;
+    let correctCount = 0;
+    let questionTimeLimit = 30;
+    let timeLeft = 30;
+    let timerId = null;
+    let currentQuestions = [];
+    let qIndex = 0;
+    let soundOn = true;
+    let answered = false;
+
+    const $ = id => document.getElementById(id);
+
+    // ---------- RUN & JUMP MASCOT POP-UP ----------
+    let overlayTimer = null;
+    function triggerRunJumpPopup(title, sub) {
+      const overlay = $("runJumpOverlay");
+      const wrap = $("runnerWrap");
+      $("runnerTitle").textContent = title;
+      $("runnerSub").textContent = sub;
+
+      overlay.classList.remove("show");
+      void wrap.offsetWidth;
+      overlay.classList.add("show");
+
+      clearTimeout(overlayTimer);
+      overlayTimer = setTimeout(() => {
+        overlay.classList.remove("show");
+      }, 1500);
+    }
+
+    // ---------- MASCOT EXPRESSIONS ----------
+    function setMascot(mood, message) {
+      const stage = $("mascotStage");
+      const svg = $("mascotSvg");
+      const eyes = $("eyesGroup");
+      const mouth = $("mouthGroup");
+      const tip = $("antennaTip");
+
+      $("mascotText").textContent = message;
+      stage.classList.remove("celebrate", "encourage");
+
+      if (mood === "excited") {
+        stage.classList.add("celebrate");
+        tip.setAttribute("fill", "#34d399");
+        eyes.innerHTML = `
+          <path d="M 35 45 Q 40 39 45 45" fill="none" stroke="#34d399" stroke-width="3.2" stroke-linecap="round" />
+          <path d="M 55 45 Q 60 39 65 45" fill="none" stroke="#34d399" stroke-width="3.2" stroke-linecap="round" />
+        `;
+        mouth.innerHTML = `<path d="M 40 53 Q 50 63 60 53 Z" fill="#34d399" />`;
+      } else if (mood === "happy") {
+        stage.classList.add("celebrate");
+        tip.setAttribute("fill", "#38bdf8");
+        eyes.innerHTML = `
+          <circle cx="40" cy="45" r="5" fill="#f8fafc" />
+          <circle cx="60" cy="45" r="5" fill="#f8fafc" />
+          <circle cx="41.5" cy="44" r="2.2" fill="#0b1224" />
+          <circle cx="61.5" cy="44" r="2.2" fill="#0b1224" />
+        `;
+        mouth.innerHTML = `<path d="M 41 53 Q 50 61 59 53" fill="none" stroke="#34d399" stroke-width="3.2" stroke-linecap="round" />`;
+      } else if (mood === "encourage") {
+        stage.classList.add("encourage");
+        tip.setAttribute("fill", "#fbbf24");
+        eyes.innerHTML = `
+          <circle cx="40" cy="45" r="4.8" fill="#f8fafc" />
+          <circle cx="60" cy="45" r="4.8" fill="#f8fafc" />
+          <circle cx="40" cy="46" r="2" fill="#0b1224" />
+          <circle cx="60" cy="46" r="2" fill="#0b1224" />
+        `;
+        mouth.innerHTML = `<path d="M 42 56 Q 50 52 58 56" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round" />`;
+      } else if (mood === "thinking") {
+        tip.setAttribute("fill", "#a78bfa");
+        eyes.innerHTML = `
+          <circle cx="40" cy="45" r="4.8" fill="#f8fafc" />
+          <circle cx="60" cy="45" r="4.8" fill="#f8fafc" />
+          <circle cx="42" cy="43" r="2" fill="#0b1224" />
+          <circle cx="62" cy="43" r="2" fill="#0b1224" />
+        `;
+        mouth.innerHTML = `<circle cx="53" cy="55" r="3.5" fill="none" stroke="#38bdf8" stroke-width="2.6" />`;
+      } else {
+        tip.setAttribute("fill", "#34d399");
+        eyes.innerHTML = `
+          <circle cx="40" cy="45" r="5" fill="#f8fafc" />
+          <circle cx="60" cy="45" r="5" fill="#f8fafc" />
+          <circle cx="41.5" cy="44" r="2" fill="#0b1224" />
+          <circle cx="61.5" cy="44" r="2" fill="#0b1224" />
+        `;
+        mouth.innerHTML = `<path d="M 42 54 Q 50 60 58 54" fill="none" stroke="#34d399" stroke-width="3" stroke-linecap="round" />`;
+      }
+
+      svg.classList.remove("jump");
+      void svg.offsetWidth;
+      svg.classList.add("jump");
+    }
+
+    // ---------- SOUND ----------
+    function beep(freq, duration = 0.12, type = "sine") {
+      if (!soundOn) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.value = 0.07;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    // ---------- UI HELPERS ----------
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      $(id).classList.add("active");
+    }
+
+    function goToMenu() {
+      clearInterval(timerId);
+      score = 0;
+      streak = 0;
+      updateHUD();
+      showScreen("homeScreen");
+      setMascot("idle", "Back to the main menu! Pick any unlocked level.");
+    }
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 1200);
+    }
+
+    function updateHUD() {
+      $("coinsText").textContent = coins;
+      $("scoreText").textContent = score;
+      $("bestScoreText").textContent = bestScore;
+      localStorage.setItem("bn_coins", coins);
+      localStorage.setItem("bn_best", bestScore);
+      localStorage.setItem("bn_unlocked", unlockedLevel);
+
+      document.querySelectorAll(".level-card").forEach(card => {
+        const lvl = parseInt(card.dataset.level, 10);
+        card.disabled = lvl > unlockedLevel;
+        card.classList.toggle("selected", lvl === selectedLevel);
+      });
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // ---------- GAME FLOW ----------
+    function startLevel(lvl) {
+      selectedLevel = lvl;
+      score = 0;
+      sessionCoins = 0;
+      streak = 0;
+      bestStreak = 0;
+      correctCount = 0;
+      qIndex = 0;
+
+      currentQuestions = shuffle(LEVELS[lvl].questions).slice(0, QUESTIONS_PER_ROUND);
+      updateHUD();
+      showScreen("gameScreen");
+      loadQuestion();
+    }
+
+    function startQuestionTimer(seconds) {
+      clearInterval(timerId);
+      questionTimeLimit = seconds;
+      timeLeft = seconds;
+      updateTimerBar();
+
+      timerId = setInterval(() => {
+        timeLeft--;
+        updateTimerBar();
+        if (timeLeft <= 0) handleTimeUp();
+      }, 1000);
+    }
+
+    function updateTimerBar() {
+      const safeLeft = Math.max(0, timeLeft);
+      $("timeText").textContent = safeLeft;
+      const pct = Math.min(100, (safeLeft / questionTimeLimit) * 100);
+      const bar = $("timerBar");
+      bar.style.width = pct + "%";
+      bar.classList.toggle("danger", safeLeft <= Math.min(10, Math.ceil(questionTimeLimit * 0.25)));
+    }
+
+    function refreshPowerups() {
+      $("hintBtn").disabled = answered || coins < 15;
+      $("freezeBtn").disabled = answered || coins < 20;
+      $("skipBtn").disabled = answered || coins < 10;
+    }
+
+    function loadQuestion() {
+      if (qIndex >= currentQuestions.length) {
+        endLevel();
+        return;
+      }
+
+      answered = false;
+      const item = currentQuestions[qIndex];
+      $("qProgress").textContent = `${LEVELS[selectedLevel].name.split(":")[0]} • Q ${qIndex + 1}/${currentQuestions.length}`;
+      $("topicTag").textContent = item.topic;
+      $("questionBox").textContent = item.q;
+      $("explainCard").className = "explain-card";
+      refreshPowerups();
+
+      setMascot("thinking", `Take your time! You have ${item.t}s for this one.`);
+
+      const box = $("optionsBox");
+      box.innerHTML = "";
+      item.opts.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.textContent = optText;
+        btn.onclick = () => checkAnswer(idx, btn);
+        box.appendChild(btn);
+      });
+
+      startQuestionTimer(item.t || 30);
+    }
+
+    function revealExplanation(status, ptsEarned, coinsEarned) {
+      const item = currentQuestions[qIndex];
+      const card = $("explainCard");
+      const buttons = document.querySelectorAll(".opt-btn");
+      buttons.forEach(b => (b.disabled = true));
+      refreshPowerups();
+
+      const correctText = item.opts[item.a];
+      const enc = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
+      const praiseObj = PRAISES[Math.floor(Math.random() * PRAISES.length)];
+
+      if (status === "correct") {
+        card.className = "explain-card show good";
+        $("vibeLine").textContent = `${praiseObj.title} (+${ptsEarned} pts, +${coinsEarned} 🪙)`;
+        $("reasonLine").textContent = `Why "${correctText}" is right: ${item.exp}`;
+        setMascot(
+          streak >= 3 ? "excited" : "happy",
+          streak >= 3 ? `Wow, amazing! ${streak} in a row—2× streak active!` : `${praiseObj.title} ${praiseObj.sub}`
+        );
+        triggerRunJumpPopup(
+          streak >= 3 ? `🔥 ${streak} Streak!` : praiseObj.title,
+          streak >= 3 ? "Unstoppable! Come on, keep going!" : praiseObj.sub
+        );
+      } else {
+        card.className = "explain-card show bad";
+        const prefix = status === "timeout" ? "Time's up!" : status === "skipped" ? "Skipped!" : "Not quite!";
+        $("vibeLine").textContent = `${prefix} ${enc}`;
+        $("reasonLine").textContent = `Correct answer: "${correctText}". How it came: ${item.exp}`;
+        setMascot("encourage", enc);
+      }
+
+      $("tipLine").textContent = item.tip;
+      $("nextQBtn").textContent =
+        qIndex === currentQuestions.length - 1 ? "SEE SUMMARY →" : "NEXT QUESTION →";
+    }
+
+    function checkAnswer(idx, btn) {
+      if (answered) return;
+      answered = true;
+      clearInterval(timerId);
+
+      const item = currentQuestions[qIndex];
+      const buttons = document.querySelectorAll(".opt-btn");
+      let pts = 0;
+      let earned = 0;
+
+      if (idx === item.a) {
+        btn.classList.add("correct");
+        streak++;
+        bestStreak = Math.max(bestStreak, streak);
+        correctCount++;
+        const mult = streak >= 3 ? 2 : 1;
+        pts = 100 * mult;
+        earned = 10 * mult;
+        score += pts;
+        coins += earned;
+        sessionCoins += earned;
+        beep(660, 0.12, "triangle");
+        setTimeout(() => beep(880, 0.14, "triangle"), 90);
+        revealExplanation("correct", pts, earned);
+      } else {
+        btn.classList.add("wrong");
+        buttons[item.a].classList.add("correct");
+        streak = 0;
+        beep(240, 0.18, "sine");
+        revealExplanation("wrong", 0, 0);
+      }
+
+      $("streakLabel").textContent = streak >= 2 ? `🔥 ${streak} Streak${streak >= 3 ? " (2×)" : ""}` : "";
+      if (score > bestScore) bestScore = score;
+      updateHUD();
+    }
+
+    function handleTimeUp() {
+      if (answered) return;
+      answered = true;
+      clearInterval(timerId);
+
+      const item = currentQuestions[qIndex];
+      document.querySelectorAll(".opt-btn")[item.a].classList.add("correct");
+      streak = 0;
+      beep(210, 0.2, "sine");
+
+      $("streakLabel").textContent = "";
+      updateHUD();
+      revealExplanation("timeout", 0, 0);
+    }
+
+    function endLevel() {
+      clearInterval(timerId);
+      const passed = correctCount >= 3;
+      if (passed && selectedLevel < LEVELS.length - 1 && unlockedLevel < selectedLevel + 1) {
+        unlockedLevel = selectedLevel + 1;
+        coins += 25;
+        sessionCoins += 25;
+      }
+      if (score > bestScore) bestScore = score;
+      updateHUD();
+
+      $("resultTitle").textContent = passed ? "Level Complete! 🎉" : "Good Effort! 🌱";
+      $("resultSub").textContent = passed
+        ? (selectedLevel < LEVELS.length - 1 ? "Next level unlocked + 25 bonus coins!" : "You mastered all levels!")
+        : "Get at least 3 right to unlock the next level—try a fresh random round!";
+      $("resScore").textContent = score;
+      $("resCorrect").textContent = `${correctCount}/${currentQuestions.length}`;
+      $("resCoins").textContent = `+${sessionCoins}`;
+      $("resStreak").textContent = bestStreak;
+      $("nextLevelBtn").style.display = (passed && selectedLevel < LEVELS.length - 1) ? "block" : "none";
+
+      setMascot(
+        passed ? "excited" : "encourage",
+        passed ? "Amazing run! Ready for the next challenge?" : "Oh, don't worry! Next time you can win!"
+      );
+
+      showScreen("resultScreen");
+    }
+
+    // ---------- EVENTS ----------
+    document.querySelectorAll(".level-card").forEach(card => {
+      card.onclick = () => {
+        const lvl = parseInt(card.dataset.level, 10);
+        if (lvl <= unlockedLevel) {
+          selectedLevel = lvl;
+          updateHUD();
+          setMascot("happy", `${LEVELS[lvl].name} selected! Tap Start Random Round whenever ready.`);
+        }
+      };
+    });
+
+    $("playBtn").onclick = () => startLevel(selectedLevel);
+    $("nextQBtn").onclick = () => {
+      qIndex++;
+      loadQuestion();
+    };
+    $("nextLevelBtn").onclick = () => startLevel(selectedLevel + 1);
+    $("replayBtn").onclick = goToMenu;
+    $("menuNavBtn").onclick = goToMenu;
+    $("homeMiniBtn").onclick = goToMenu;
+
+    $("resetBtn").onclick = () => {
+      coins = 30;
+      bestScore = 0;
+      unlockedLevel = 0;
+      selectedLevel = 0;
+      updateHUD();
+      showToast("Progress reset for next player!");
+      setMascot("happy", "Fresh start! 30 starter coins ready.");
+    };
+
+    $("muteBtn").onclick = () => {
+      soundOn = !soundOn;
+      $("muteBtn").textContent = soundOn ? "🔊" : "🔇";
+    };
+
+    $("hintBtn").onclick = () => {
+      if (coins < 15 || answered) return;
+      coins -= 15;
+      updateHUD();
+      const item = currentQuestions[qIndex];
+      const wrongBtns = [...document.querySelectorAll(".opt-btn")].filter((_, i) => i !== item.a);
+      shuffle(wrongBtns).slice(0, 2).forEach(b => b.classList.add("hidden-opt"));
+      $("hintBtn").disabled = true;
+      showToast("50/50 Hint Used!");
+      setMascot("happy", "I removed two wrong choices for you!");
+    };
+
+    $("freezeBtn").onclick = () => {
+      if (coins < 20 || answered) return;
+      coins -= 20;
+      timeLeft += 15;
+      questionTimeLimit = Math.max(questionTimeLimit, timeLeft);
+      updateTimerBar();
+      updateHUD();
+      $("freezeBtn").disabled = true;
+      showToast("+15s Added! ❄️");
+      setMascot("happy", "Extra 15 seconds added—no rush!");
+    };
+
+    $("skipBtn").onclick = () => {
+      if (coins < 10 || answered) return;
+      coins -= 10;
+      answered = true;
+      clearInterval(timerId);
+      const item = currentQuestions[qIndex];
+      document.querySelectorAll(".opt-btn")[item.a].classList.add("correct");
+      updateHUD();
+      showToast("Question Skipped");
+      revealExplanation("skipped", 0, 0);
+    };
+
+    updateHUD();
+  </script>
+</body>
+</html>
