@@ -2,14 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b1a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>BrainNova — Expressive Math & Logic Arcade</title>
+  <link id="manifestLink" rel="manifest" />
   <style>
     :root {
       --bg-top: #070b1a;
-      --bg-bottom: #121a3a;
-      --surface: rgba(18, 26, 54, 0.88);
-      --surface-soft: rgba(255, 255, 255, 0.055);
+      --bg-bottom: #0d142b;
+      --surface: rgba(18, 26, 54, 0.95);
+      --surface-soft: rgba(255, 255, 255, 0.06);
       --border: rgba(125, 211, 252, 0.28);
       --cyan: #38bdf8;
       --mint: #34d399;
@@ -26,53 +31,49 @@
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     }
 
-    body {
+    html, body {
       margin: 0;
-      min-height: 100vh;
-      background:
-        radial-gradient(circle at 15% 15%, rgba(167, 139, 250, 0.22), transparent 42%),
-        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.2), transparent 45%),
-        radial-gradient(circle at 50% 95%, rgba(52, 211, 153, 0.16), transparent 45%),
-        linear-gradient(160deg, var(--bg-top), var(--bg-bottom));
-      background-size: 130% 130%;
-      animation: auroraShift 12s ease-in-out infinite alternate;
+      min-height: 100%;
+      background-color: var(--bg-top);
       color: var(--text);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 16px;
-      overflow-x: hidden;
     }
 
-    @keyframes auroraShift {
-      0% { background-position: 0% 0%; }
-      100% { background-position: 100% 100%; }
+    body {
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(167, 139, 250, 0.16), transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.14), transparent 48%),
+        linear-gradient(170deg, var(--bg-top), var(--bg-bottom));
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 12px 14px calc(16px + env(safe-area-inset-bottom));
+      overflow-x: hidden;
     }
 
     .app {
       width: 100%;
       max-width: 448px;
       background: var(--surface);
-      backdrop-filter: blur(14px);
       border: 1.5px solid var(--border);
-      border-radius: 28px;
-      padding: 20px;
-      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.5), 0 0 38px rgba(56, 189, 248, 0.14);
+      border-radius: 26px;
+      padding: 18px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
       position: relative;
-      overflow: hidden;
     }
 
-    /* Full-card Run & Jump Mascot Pop-up (Correct Answers Only) */
+    /* Smooth GPU Run & Jump Mascot Pop-up (Correct Answers Only) */
     .run-jump-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(7, 11, 26, 0.42);
-      backdrop-filter: blur(3px);
+      background: rgba(7, 11, 26, 0.55);
       display: none;
       align-items: center;
       justify-content: center;
       z-index: 120;
       pointer-events: none;
+      will-change: opacity;
     }
 
     .run-jump-overlay.show {
@@ -84,46 +85,44 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      padding: 18px 24px;
-      border-radius: 28px;
-      background: linear-gradient(145deg, rgba(16, 25, 54, 0.96), rgba(11, 34, 48, 0.96));
+      padding: 18px 22px;
+      border-radius: 26px;
+      background: linear-gradient(145deg, #101936, #0b2230);
       border: 2px solid rgba(52, 211, 153, 0.75);
-      box-shadow: 0 0 40px rgba(52, 211, 153, 0.4), 0 18px 40px rgba(0, 0, 0, 0.5);
-      animation: runInAndJump 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+      transform: translate3d(0, 0, 0);
+      will-change: transform, opacity;
+      animation: runInAndJump 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     @keyframes runInAndJump {
       0% {
         opacity: 0;
-        transform: translateX(-110vw) translateY(20px) scale(0.75) rotate(-8deg);
+        transform: translate3d(-180px, 14px, 0) scale(0.85);
       }
-      38% {
+      45% {
         opacity: 1;
-        transform: translateX(0) translateY(-28px) scale(1.08) rotate(3deg);
+        transform: translate3d(0, -20px, 0) scale(1.05);
       }
-      56% {
+      72% {
         opacity: 1;
-        transform: translateX(0) translateY(0) scale(0.96) rotate(-2deg);
-      }
-      74% {
-        opacity: 1;
-        transform: translateX(0) translateY(-16px) scale(1.04) rotate(1deg);
+        transform: translate3d(0, 2px, 0) scale(0.98);
       }
       100% {
         opacity: 1;
-        transform: translateX(0) translateY(0) scale(1) rotate(0deg);
+        transform: translate3d(0, -8px, 0) scale(1);
       }
     }
 
     .runner-svg {
-      width: 96px;
-      height: 96px;
+      width: 88px;
+      height: 88px;
       margin-bottom: 6px;
-      filter: drop-shadow(0 6px 14px rgba(52, 211, 153, 0.45));
+      transform: translate3d(0, 0, 0);
     }
 
     .runner-title {
-      font-size: 1.5rem;
+      font-size: 1.45rem;
       font-weight: 900;
       background: linear-gradient(90deg, var(--mint), var(--cyan), var(--gold));
       -webkit-background-clip: text;
@@ -132,7 +131,7 @@
     }
 
     .runner-sub {
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 700;
       color: var(--text);
     }
@@ -176,9 +175,7 @@
       font-size: 0.8rem;
       font-weight: 800;
       cursor: pointer;
-      transition: transform 0.14s ease, background 0.2s ease;
     }
-    .menu-nav-btn:hover { background: rgba(167, 139, 250, 0.3); }
     .menu-nav-btn:active { transform: scale(0.95); }
 
     .icon-btn {
@@ -190,9 +187,7 @@
       height: 34px;
       cursor: pointer;
       font-size: 0.95rem;
-      transition: transform 0.15s ease, background 0.2s ease;
     }
-    .icon-btn:hover { background: rgba(255, 255, 255, 0.12); }
     .icon-btn:active { transform: scale(0.92); }
 
     /* Mascot Stage */
@@ -205,44 +200,38 @@
       border-radius: 20px;
       padding: 10px 14px;
       margin-bottom: 16px;
-      transition: transform 0.25s ease, border-color 0.25s ease;
     }
 
-    .mascot-stage.celebrate {
-      border-color: rgba(52, 211, 153, 0.65);
-      transform: scale(1.015);
-    }
-
-    .mascot-stage.encourage {
-      border-color: rgba(251, 191, 36, 0.6);
-    }
+    .mascot-stage.celebrate { border-color: rgba(52, 211, 153, 0.65); }
+    .mascot-stage.encourage { border-color: rgba(251, 191, 36, 0.6); }
 
     .mascot-svg {
       width: 64px;
       height: 64px;
       flex-shrink: 0;
-      animation: floatBot 2.8s ease-in-out infinite;
+      transform: translate3d(0, 0, 0);
+      will-change: transform;
+      animation: floatBot 3s ease-in-out infinite;
     }
 
     .mascot-svg.jump {
-      animation: hopBot 0.55s ease;
+      animation: hopBot 0.45s ease;
     }
 
     @keyframes floatBot {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-4px); }
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(0, -3px, 0); }
     }
 
     @keyframes hopBot {
-      0% { transform: translateY(0) scale(1); }
-      35% { transform: translateY(-10px) scale(1.08); }
-      70% { transform: translateY(2px) scale(0.96); }
-      100% { transform: translateY(0) scale(1); }
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      40% { transform: translate3d(0, -7px, 0) scale(1.05); }
+      100% { transform: translate3d(0, 0, 0) scale(1); }
     }
 
     .speech-bubble {
       flex: 1;
-      background: rgba(7, 11, 26, 0.68);
+      background: rgba(7, 11, 26, 0.72);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 14px;
       padding: 9px 12px;
@@ -267,17 +256,17 @@
     .screen { display: none; }
     .screen.active {
       display: block;
-      animation: screenIn 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: screenIn 0.22s ease-out;
     }
 
     @keyframes screenIn {
-      from { opacity: 0; transform: translateY(12px) scale(0.99); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+      from { opacity: 0; transform: translate3d(0, 8px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
     }
 
     .logo {
       text-align: center;
-      font-size: 2.85rem;
+      font-size: 2.75rem;
       font-weight: 900;
       letter-spacing: 0.6px;
       margin: 2px 0 4px;
@@ -288,18 +277,16 @@
 
     .big-section-banner {
       text-align: center;
-      font-size: 1.35rem;
+      font-size: 1.3rem;
       font-weight: 900;
-      letter-spacing: 0.4px;
       color: var(--text);
-      margin: 4px 0 12px;
-      text-shadow: 0 2px 14px rgba(56, 189, 248, 0.25);
+      margin: 4px 0 10px;
     }
 
     .tagline {
       text-align: center;
       color: var(--muted);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       margin: 0 0 16px;
     }
 
@@ -307,7 +294,7 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .level-card {
@@ -318,19 +305,11 @@
       text-align: left;
       color: var(--text);
       cursor: pointer;
-      transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease;
-    }
-
-    .level-card:hover:not(:disabled) {
-      transform: translateY(-2px);
-      border-color: var(--cyan);
-      background: rgba(56, 189, 248, 0.1);
     }
 
     .level-card.selected {
       border-color: var(--mint);
       background: rgba(52, 211, 153, 0.14);
-      box-shadow: 0 0 18px rgba(52, 211, 153, 0.22);
     }
 
     .level-card:disabled {
@@ -345,17 +324,14 @@
       width: 100%;
       border: none;
       border-radius: 16px;
-      padding: 15px;
-      font-size: 1.12rem;
+      padding: 14px;
+      font-size: 1.08rem;
       font-weight: 900;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.3px;
       color: #06101d;
       background: linear-gradient(90deg, var(--cyan), var(--mint));
-      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.28);
       cursor: pointer;
-      transition: transform 0.14s ease, filter 0.2s ease;
     }
-    .btn-primary:hover { filter: brightness(1.06); }
     .btn-primary:active { transform: scale(0.97); }
 
     .btn-secondary {
@@ -369,10 +345,7 @@
       color: var(--text);
       background: var(--surface-soft);
       cursor: pointer;
-      transition: background 0.2s ease, transform 0.12s ease;
     }
-    .btn-secondary:hover { background: rgba(255, 255, 255, 0.1); }
-    .btn-secondary:active { transform: scale(0.98); }
 
     .footer-row {
       display: flex;
@@ -391,7 +364,6 @@
       cursor: pointer;
       font-size: 0.78rem;
     }
-    .link-reset:hover { color: var(--coral); }
 
     .timer-wrap {
       width: 100%;
@@ -435,22 +407,19 @@
       margin-bottom: 8px;
     }
 
-    .streak-badge {
-      color: var(--gold);
-      font-weight: 800;
-    }
+    .streak-badge { color: var(--gold); font-weight: 800; }
 
     .question-box {
       background: rgba(255, 255, 255, 0.045);
       border: 1px solid rgba(167, 139, 250, 0.38);
       border-radius: 18px;
       padding: 18px 16px;
-      min-height: 104px;
+      min-height: 100px;
       display: flex;
       align-items: center;
       justify-content: center;
       text-align: center;
-      font-size: 1.26rem;
+      font-size: 1.22rem;
       font-weight: 800;
       line-height: 1.4;
       margin-bottom: 14px;
@@ -469,45 +438,23 @@
       color: var(--text);
       border-radius: 14px;
       padding: 14px 10px;
-      font-size: 1.04rem;
+      font-size: 1.02rem;
       font-weight: 800;
       cursor: pointer;
-      transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
-    }
-
-    .opt-btn:hover:not(:disabled) {
-      transform: translateY(-1px);
-      border-color: var(--cyan);
-      background: rgba(56, 189, 248, 0.12);
     }
     .opt-btn:active:not(:disabled) { transform: scale(0.96); }
 
     .opt-btn.correct {
       background: rgba(52, 211, 153, 0.24);
       border-color: var(--mint);
-      box-shadow: 0 0 18px rgba(52, 211, 153, 0.4);
-      animation: popRight 0.32s ease;
     }
 
     .opt-btn.wrong {
       background: rgba(251, 113, 133, 0.24);
       border-color: var(--coral);
-      animation: gentleShake 0.32s ease;
     }
 
     .opt-btn.hidden-opt { opacity: 0.18; pointer-events: none; }
-
-    @keyframes popRight {
-      0% { transform: scale(0.97); }
-      60% { transform: scale(1.03); }
-      100% { transform: scale(1); }
-    }
-
-    @keyframes gentleShake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-5px); }
-      75% { transform: translateX(5px); }
-    }
 
     .powerups {
       display: grid;
@@ -525,30 +472,24 @@
       font-size: 0.75rem;
       font-weight: 700;
       cursor: pointer;
-      transition: background 0.18s ease, transform 0.12s ease;
     }
-    .pw-btn:hover:not(:disabled) { background: rgba(167, 139, 250, 0.26); }
-    .pw-btn:active:not(:disabled) { transform: scale(0.97); }
     .pw-btn:disabled { opacity: 0.38; cursor: not-allowed; }
 
     .explain-card {
       display: none;
-      background: rgba(7, 11, 26, 0.62);
+      background: rgba(7, 11, 26, 0.65);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 16px;
       padding: 14px;
       margin-top: 8px;
     }
 
-    .explain-card.show {
-      display: block;
-      animation: screenIn 0.28s ease;
-    }
+    .explain-card.show { display: block; }
     .explain-card.good { border-color: rgba(52, 211, 153, 0.48); }
     .explain-card.bad { border-color: rgba(251, 113, 133, 0.48); }
 
     .vibe-line {
-      font-size: 1.12rem;
+      font-size: 1.1rem;
       font-weight: 900;
       margin-bottom: 6px;
     }
@@ -572,16 +513,8 @@
       margin-bottom: 12px;
     }
 
-    .result-box {
-      text-align: center;
-      padding: 6px 0;
-    }
-    .result-title {
-      font-size: 2.05rem;
-      font-weight: 900;
-      color: var(--mint);
-      margin-bottom: 6px;
-    }
+    .result-box { text-align: center; padding: 6px 0; }
+    .result-title { font-size: 2rem; font-weight: 900; color: var(--mint); margin-bottom: 6px; }
     .stats-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -599,9 +532,9 @@
 
     .toast {
       position: fixed;
-      top: 18px;
+      top: 16px;
       left: 50%;
-      transform: translateX(-50%) translateY(-8px) scale(0.92);
+      transform: translate3d(-50%, 0, 0);
       background: linear-gradient(90deg, var(--mint), var(--cyan));
       color: #06101d;
       font-weight: 900;
@@ -609,29 +542,21 @@
       border-radius: 999px;
       opacity: 0;
       pointer-events: none;
-      transition: all 0.25s ease;
-      box-shadow: 0 8px 24px rgba(52, 211, 153, 0.35);
+      transition: opacity 0.2s ease;
       z-index: 99;
     }
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0) scale(1);
-    }
+    .toast.show { opacity: 1; }
 
     .app-credit {
-      margin-top: 16px;
+      margin-top: 14px;
       padding-top: 10px;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
       text-align: center;
       font-size: 0.7rem;
       letter-spacing: 0.3px;
       color: var(--muted);
-      opacity: 0.85;
     }
-    .app-credit strong {
-      color: var(--text);
-      font-weight: 700;
-    }
+    .app-credit strong { color: var(--text); font-weight: 700; }
   </style>
 </head>
 <body>
@@ -665,6 +590,7 @@
         <div class="pill score">⚡ <span id="scoreText">0</span></div>
       </div>
       <div class="top-right">
+        <button id="fsBtn" class="icon-btn" title="Toggle Full Screen">⛶</button>
         <button id="homeMiniBtn" class="icon-btn" title="Back to Menu">🏠</button>
         <button id="muteBtn" class="icon-btn" title="Sound On/Off">🔊</button>
       </div>
@@ -791,16 +717,28 @@
       </div>
     </div>
 
-    <!-- PERSISTENT SMALL BOTTOM CREDIT ACROSS ALL SCREENS -->
     <footer class="app-credit">
       Builder: <strong>Agilesh</strong> • Team: <strong>CyberX</strong>
     </footer>
   </div>
 
   <script>
+    // Attach standalone manifest for "Add to Home Screen" app mode
+    (function setupManifest() {
+      const manifest = {
+        name: "BrainNova",
+        short_name: "BrainNova",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#070b1a",
+        theme_color: "#070b1a"
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      document.getElementById("manifestLink").href = URL.createObjectURL(blob);
+    })();
+
     const QUESTIONS_PER_ROUND = 6;
 
-    // ---------- 12 QUESTIONS PER LEVEL (48 TOTAL) ----------
     const LEVELS = [
       {
         name: "Level 1: Rookie",
@@ -886,7 +824,6 @@
       "Every miss helps you level up. Keep going! 🎯"
     ];
 
-    // ---------- STATE ----------
     let coins = parseInt(localStorage.getItem("bn_coins") || "30", 10);
     let bestScore = parseInt(localStorage.getItem("bn_best") || "0", 10);
     let unlockedLevel = parseInt(localStorage.getItem("bn_unlocked") || "0", 10);
@@ -906,7 +843,6 @@
 
     const $ = id => document.getElementById(id);
 
-    // ---------- RUN & JUMP MASCOT POP-UP ----------
     let overlayTimer = null;
     function triggerRunJumpPopup(title, sub) {
       const overlay = $("runJumpOverlay");
@@ -921,10 +857,9 @@
       clearTimeout(overlayTimer);
       overlayTimer = setTimeout(() => {
         overlay.classList.remove("show");
-      }, 1500);
+      }, 1350);
     }
 
-    // ---------- MASCOT EXPRESSIONS ----------
     function setMascot(mood, message) {
       const stage = $("mascotStage");
       const svg = $("mascotSvg");
@@ -988,8 +923,7 @@
       svg.classList.add("jump");
     }
 
-    // ---------- SOUND ----------
-    function beep(freq, duration = 0.12, type = "sine") {
+    function beep(freq, duration = 0.1, type = "sine") {
       if (!soundOn) return;
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -997,7 +931,7 @@
         const gain = ctx.createGain();
         osc.type = type;
         osc.frequency.value = freq;
-        gain.gain.value = 0.07;
+        gain.gain.value = 0.06;
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start();
@@ -1005,7 +939,6 @@
       } catch (e) {}
     }
 
-    // ---------- UI HELPERS ----------
     function showScreen(id) {
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
       $(id).classList.add("active");
@@ -1024,7 +957,7 @@
       const t = $("toast");
       t.textContent = msg;
       t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 1200);
+      setTimeout(() => t.classList.remove("show"), 1100);
     }
 
     function updateHUD() {
@@ -1051,7 +984,6 @@
       return copy;
     }
 
-    // ---------- GAME FLOW ----------
     function startLevel(lvl) {
       selectedLevel = lvl;
       score = 0;
@@ -1181,14 +1113,14 @@
         score += pts;
         coins += earned;
         sessionCoins += earned;
-        beep(660, 0.12, "triangle");
-        setTimeout(() => beep(880, 0.14, "triangle"), 90);
+        beep(660, 0.1, "triangle");
+        setTimeout(() => beep(880, 0.12, "triangle"), 80);
         revealExplanation("correct", pts, earned);
       } else {
         btn.classList.add("wrong");
         buttons[item.a].classList.add("correct");
         streak = 0;
-        beep(240, 0.18, "sine");
+        beep(240, 0.16, "sine");
         revealExplanation("wrong", 0, 0);
       }
 
@@ -1205,7 +1137,7 @@
       const item = currentQuestions[qIndex];
       document.querySelectorAll(".opt-btn")[item.a].classList.add("correct");
       streak = 0;
-      beep(210, 0.2, "sine");
+      beep(210, 0.18, "sine");
 
       $("streakLabel").textContent = "";
       updateHUD();
@@ -1241,7 +1173,6 @@
       showScreen("resultScreen");
     }
 
-    // ---------- EVENTS ----------
     document.querySelectorAll(".level-card").forEach(card => {
       card.onclick = () => {
         const lvl = parseInt(card.dataset.level, 10);
@@ -1262,6 +1193,20 @@
     $("replayBtn").onclick = goToMenu;
     $("menuNavBtn").onclick = goToMenu;
     $("homeMiniBtn").onclick = goToMenu;
+
+    $("fsBtn").onclick = async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+          showToast("Full screen enabled!");
+        } else {
+          await document.exitFullscreen();
+          showToast("Exited full screen");
+        }
+      } catch (e) {
+        showToast("Use browser menu or Add to Home Screen");
+      }
+    };
 
     $("resetBtn").onclick = () => {
       coins = 30;
